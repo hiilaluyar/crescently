@@ -35,6 +35,22 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
   int bugunGun = 1;
   List<bool> orucTakip = List.filled(30, false);
   late AnimationController _controller;
+  late AnimationController _fadeController;
+
+  final List<Map<String, String>> gunlukDualar = [
+    {'dua': 'Rabbim, beni sabırlı kullarından eyle.', 'kaynak': 'Dua'},
+    {
+      'dua':
+          'Rabbena atina fid-dünya haseneten ve fil ahireti haseneten ve kına azaben-nar',
+      'kaynak': 'Bakara 201',
+    },
+    {
+      'dua': 'Allahümme inneke afüvvün tuhibbül afve fa\'fü anni',
+      'kaynak': 'Dua - Kadir Gecesi',
+    },
+    {'dua': 'Rabbim, ilmimi artır.', 'kaynak': 'Taha 114'},
+    {'dua': 'Hasbünallahü ve ni\'mel vekil', 'kaynak': 'Al-i İmran 173'},
+  ];
 
   @override
   void initState() {
@@ -43,11 +59,17 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
       duration: const Duration(seconds: 3),
       vsync: this,
     )..repeat();
+
+    _fadeController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    )..forward();
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _fadeController.dispose();
     super.dispose();
   }
 
@@ -55,13 +77,14 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     int tutulanGun = orucTakip.where((e) => e).length;
     double ilerlemeyuzde = (tutulanGun / 30) * 100;
+    int gunlukDuaIndex = DateTime.now().day % gunlukDualar.length;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0f0f1e),
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 200,
+            expandedHeight: 180,
             floating: false,
             pinned: true,
             backgroundColor: Colors.transparent,
@@ -89,13 +112,13 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
                             angle: _controller.value * 2 * math.pi,
                             child: Icon(
                               Icons.nightlight_round,
-                              size: 60,
+                              size: 50,
                               color: Colors.amber.shade300,
                             ),
                           );
                         },
                       ),
-                      const SizedBox(height: 15),
+                      const SizedBox(height: 12),
                       ShaderMask(
                         shaderCallback: (bounds) => LinearGradient(
                           colors: [
@@ -106,18 +129,18 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
                         child: const Text(
                           'Crescently',
                           style: TextStyle(
-                            fontSize: 36,
+                            fontSize: 32,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                             letterSpacing: 2,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       Text(
                         'Ramazan ${DateTime.now().year}',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           color: Colors.white.withOpacity(0.7),
                           letterSpacing: 1,
                         ),
@@ -129,275 +152,383 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
             ),
           ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(25),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          const Color(0xFF16213e),
-                          const Color(0xFF0f3460),
+            child: FadeTransition(
+              opacity: _fadeController,
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Günün Duası Kartı
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.indigo.shade700,
+                            Colors.indigo.shade900,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.indigo.withOpacity(0.3),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
                         ],
                       ),
-                      borderRadius: BorderRadius.circular(25),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.3),
-                          blurRadius: 15,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.auto_awesome,
+                                color: Colors.amber.shade300,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'Günün Duası',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white70,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            gunlukDualar[gunlukDuaIndex]['dua']!,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: Colors.white,
+                              height: 1.5,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '- ${gunlukDualar[gunlukDuaIndex]['kaynak']}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.amber.shade300,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Gün $bugunGun',
-                                  style: TextStyle(
+
+                    const SizedBox(height: 20),
+
+                    // İlerleme Kartı
+                    Container(
+                      padding: const EdgeInsets.all(25),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            const Color(0xFF16213e),
+                            const Color(0xFF0f3460),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(25),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.3),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Gün $bugunGun',
+                                    style: TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.amber.shade300,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    '30 günün $bugunGun\'inci günü',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.white.withOpacity(0.7),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Container(
+                                padding: const EdgeInsets.all(15),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.amber.shade300,
+                                      Colors.orange.shade400,
+                                    ],
+                                  ),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.amber.withOpacity(0.4),
+                                      blurRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  '$tutulanGun',
+                                  style: const TextStyle(
                                     fontSize: 28,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.amber.shade300,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: LinearProgressIndicator(
+                              value: tutulanGun / 30,
+                              minHeight: 12,
+                              backgroundColor: Colors.white.withOpacity(0.1),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.amber.shade300,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            '${ilerlemeyuzde.toStringAsFixed(1)}% Tamamlandı',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withOpacity(0.7),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Bugünün Orucu
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: orucTakip[bugunGun - 1]
+                              ? [Colors.green.shade600, Colors.green.shade700]
+                              : [
+                                  const Color(0xFF16213e),
+                                  const Color(0xFF1a1a2e),
+                                ],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: orucTakip[bugunGun - 1]
+                              ? Colors.green.shade400
+                              : Colors.white.withOpacity(0.1),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            orucTakip[bugunGun - 1]
+                                ? Icons.check_circle
+                                : Icons.radio_button_unchecked,
+                            color: Colors.white,
+                            size: 40,
+                          ),
+                          const SizedBox(width: 15),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Bugünün Orucu',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
                                   ),
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  '30 günün $bugunGun\'inci günü',
+                                  orucTakip[bugunGun - 1]
+                                      ? 'Maşallah, tutuldu'
+                                      : 'Henüz işaretlenmedi',
                                   style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.white.withOpacity(0.7),
+                                    fontSize: 13,
+                                    color: Colors.white.withOpacity(0.8),
                                   ),
                                 ),
                               ],
                             ),
-                            Container(
-                              padding: const EdgeInsets.all(15),
-                              decoration: BoxDecoration(
-                                color: Colors.amber.shade300.withOpacity(0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Text(
-                                '$tutulanGun',
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.amber.shade300,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: LinearProgressIndicator(
-                            value: tutulanGun / 30,
-                            minHeight: 12,
-                            backgroundColor: Colors.white.withOpacity(0.1),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.amber.shade300,
-                            ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          '${ilerlemeyuzde.toStringAsFixed(1)}% Tamamlandı',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.white.withOpacity(0.7),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 25),
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: orucTakip[bugunGun - 1]
-                            ? [Colors.green.shade600, Colors.green.shade700]
-                            : [
-                                const Color(0xFF16213e),
-                                const Color(0xFF1a1a2e),
-                              ],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: orucTakip[bugunGun - 1]
-                            ? Colors.green.shade400
-                            : Colors.white.withOpacity(0.1),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          orucTakip[bugunGun - 1]
-                              ? Icons.check_circle
-                              : Icons.radio_button_unchecked,
-                          color: Colors.white,
-                          size: 40,
-                        ),
-                        const SizedBox(width: 15),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Bugünün Orucu',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                orucTakip[bugunGun - 1]
-                                    ? 'Maşallah, tutuldu'
-                                    : 'Henüz işaretlenmedi',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.white.withOpacity(0.8),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Switch(
-                          value: orucTakip[bugunGun - 1],
-                          onChanged: (deger) {
-                            setState(() {
-                              orucTakip[bugunGun - 1] = deger;
-                            });
-                          },
-                          activeColor: Colors.amber.shade300,
-                          inactiveThumbColor: Colors.white.withOpacity(0.5),
-                          inactiveTrackColor: Colors.white.withOpacity(0.1),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-                  Row(
-                    children: [
-                      Container(
-                        width: 4,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.amber.shade300,
-                              Colors.orange.shade400,
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
-                        'Özellikler',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  _buildFeatureCard(
-                    context,
-                    icon: Icons.calendar_month,
-                    title: 'Oruç Takvimi',
-                    subtitle: '$tutulanGun/30 gün işaretlendi',
-                    gradient: [Colors.teal.shade600, Colors.teal.shade800],
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => OrucTakvimiSayfa(
-                            orucTakip: orucTakip,
-                            bugunGun: bugunGun,
-                            onUpdate: (yeniListe) {
+                          Switch(
+                            value: orucTakip[bugunGun - 1],
+                            onChanged: (deger) {
                               setState(() {
-                                orucTakip = yeniListe;
+                                orucTakip[bugunGun - 1] = deger;
                               });
+                            },
+                            activeColor: Colors.amber.shade300,
+                            inactiveThumbColor: Colors.white.withOpacity(0.5),
+                            inactiveTrackColor: Colors.white.withOpacity(0.1),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 30),
+
+                    // Özellikler Başlığı
+                    Row(
+                      children: [
+                        Container(
+                          width: 4,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.amber.shade300,
+                                Colors.orange.shade400,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Text(
+                          'Özellikler',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Özellik Kartları
+                    _buildFeatureCard(
+                      context,
+                      icon: Icons.calendar_month,
+                      title: 'Oruç Takvimi',
+                      subtitle: '$tutulanGun/30 gün işaretlendi',
+                      gradient: [Colors.teal.shade600, Colors.teal.shade800],
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => OrucTakvimiSayfa(
+                              orucTakip: orucTakip,
+                              bugunGun: bugunGun,
+                              onUpdate: (yeniListe) {
+                                setState(() {
+                                  orucTakip = yeniListe;
+                                });
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 15),
+                    _buildFeatureCard(
+                      context,
+                      icon: Icons.spa,
+                      title: 'Zikirmatik',
+                      subtitle: 'Dilediğin zikri seç ve çek',
+                      gradient: [
+                        Colors.purple.shade600,
+                        Colors.purple.shade800,
+                      ],
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const ZikirmatikSayfa(),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 15),
+                    _buildFeatureCard(
+                      context,
+                      icon: Icons.menu_book,
+                      title: 'Dualar & Ayetler',
+                      subtitle: 'Kısa ve öz dualar, ayetler',
+                      gradient: [Colors.blue.shade600, Colors.blue.shade800],
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const DualarSayfa(),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 15),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildSmallFeatureCard(
+                            context,
+                            icon: Icons.access_time_filled,
+                            title: 'Namaz Vakitleri',
+                            color: Colors.orange.shade700,
+                            onTap: () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Yakında eklenecek!'),
+                                  backgroundColor: Colors.orange,
+                                ),
+                              );
                             },
                           ),
                         ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 15),
-                  _buildFeatureCard(
-                    context,
-                    icon: Icons.spa,
-                    title: 'Zikirmatik',
-                    subtitle: 'Dilediğin zikri seç ve çek',
-                    gradient: [Colors.purple.shade600, Colors.purple.shade800],
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ZikirmatikSayfa(),
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: _buildSmallFeatureCard(
+                            context,
+                            icon: Icons.star,
+                            title: 'Sünnetler',
+                            color: Colors.pink.shade700,
+                            onTap: () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Yakında eklenecek!'),
+                                  backgroundColor: Colors.pink,
+                                ),
+                              );
+                            },
+                          ),
                         ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 15),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildSmallFeatureCard(
-                          context,
-                          icon: Icons.menu_book,
-                          title: 'Dualar',
-                          color: Colors.blue.shade700,
-                          onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Yakında eklenecek!'),
-                                backgroundColor: Colors.blue,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 15),
-                      Expanded(
-                        child: _buildSmallFeatureCard(
-                          context,
-                          icon: Icons.access_time_filled,
-                          title: 'Namaz Vakitleri',
-                          color: Colors.orange.shade700,
-                          onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Yakında eklenecek!'),
-                                backgroundColor: Colors.orange,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 30),
-                ],
+                      ],
+                    ),
+                    const SizedBox(height: 30),
+                  ],
+                ),
               ),
             ),
           ),
@@ -508,6 +639,7 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
             const SizedBox(height: 10),
             Text(
               title,
+              textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -516,6 +648,256 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// Dualar & Ayetler Sayfası
+class DualarSayfa extends StatefulWidget {
+  const DualarSayfa({super.key});
+
+  @override
+  State<DualarSayfa> createState() => _DualarSayfaState();
+}
+
+class _DualarSayfaState extends State<DualarSayfa> {
+  final PageController _pageController = PageController(viewportFraction: 0.85);
+  int _currentPage = 0;
+
+  final List<Map<String, dynamic>> dualarVeAyetler = [
+    {
+      'metin':
+          'Rabbena atina fid-dünya haseneten ve fil ahireti haseneten ve kına azaben-nar',
+      'anlam':
+          'Rabbimiz! Bize dünyada da iyilik ver, ahirette de iyilik ver ve bizi cehennem azabından koru.',
+      'kaynak': 'Bakara 201',
+      'renk': Colors.blue,
+    },
+    {
+      'metin': 'Allahümme inneke afüvvün tuhibbül afve fa\'fü anni',
+      'anlam': 'Allahım! Sen affedicisin, affetmeyi seversin. Beni affet.',
+      'kaynak': 'Kadir Gecesi Duası',
+      'renk': Colors.purple,
+    },
+    {
+      'metin': 'Rabbi zidni ilma',
+      'anlam': 'Rabbim! İlmimi artır.',
+      'kaynak': 'Taha 114',
+      'renk': Colors.teal,
+    },
+    {
+      'metin': 'Hasbünallahü ve ni\'mel vekil',
+      'anlam': 'Allah bize yeter, O ne güzel vekildir.',
+      'kaynak': 'Al-i İmran 173',
+      'renk': Colors.green,
+    },
+    {
+      'metin': 'Rabbena la tüzig kulubena ba\'de iz hedaytena',
+      'anlam':
+          'Rabbimiz! Bizi hidayete erdirdikten sonra kalplerimizi eğriltme.',
+      'kaynak': 'Al-i İmran 8',
+      'renk': Colors.indigo,
+    },
+    {
+      'metin': 'Rabbiğfir li ve tub aleyye',
+      'anlam': 'Rabbim! Beni bağışla ve tevbemi kabul et.',
+      'kaynak': 'Dua',
+      'renk': Colors.orange,
+    },
+    {
+      'metin': 'İnna lillahi ve inna ileyhi raciun',
+      'anlam': 'Biz Allah\'a aidiz ve O\'na döneceğiz.',
+      'kaynak': 'Bakara 156',
+      'renk': Colors.deepPurple,
+    },
+    {
+      'metin': 'Rabbena hab lena min ezvacina ve zürriyyatina kurrate a\'yun',
+      'anlam':
+          'Rabbimiz! Bize eşlerimizden ve çocuklarımızdan gözümüzün nuru olanları ver.',
+      'kaynak': 'Furkan 74',
+      'renk': Colors.pink,
+    },
+    {
+      'metin': 'Rabbi yessir ve la tuassir',
+      'anlam': 'Rabbim! Kolaylaştır, zorlaştırma.',
+      'kaynak': 'Dua',
+      'renk': Colors.cyan,
+    },
+    {
+      'metin': 'Bismillahirrahmanirrahim',
+      'anlam': 'Rahman ve Rahim olan Allah\'ın adıyla.',
+      'kaynak': 'Fatiha 1',
+      'renk': Colors.amber,
+    },
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController.addListener(() {
+      int next = _pageController.page!.round();
+      if (_currentPage != next) {
+        setState(() {
+          _currentPage = next;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0f0f1e),
+      appBar: AppBar(
+        title: const Text(
+          'Dualar & Ayetler',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: const Color(0xFF1a1a2e),
+        foregroundColor: Colors.white,
+      ),
+      body: Column(
+        children: [
+          const SizedBox(height: 30),
+          Expanded(
+            child: PageView.builder(
+              controller: _pageController,
+              itemCount: dualarVeAyetler.length,
+              itemBuilder: (context, index) {
+                final item = dualarVeAyetler[index];
+                return AnimatedBuilder(
+                  animation: _pageController,
+                  builder: (context, child) {
+                    double value = 1.0;
+                    if (_pageController.position.haveDimensions) {
+                      value = _pageController.page! - index;
+                      value = (1 - (value.abs() * 0.3)).clamp(0.0, 1.0);
+                    }
+                    return Center(
+                      child: SizedBox(
+                        height: Curves.easeInOut.transform(value) * 500,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.all(30),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [item['renk'].shade600, item['renk'].shade800],
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: item['renk'].withOpacity(0.4),
+                          blurRadius: 20,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 15,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            item['kaynak'],
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.amber.shade300,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 30),
+                        Text(
+                          item['metin'],
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            height: 1.6,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 25),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 15,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: Text(
+                            item['anlam'],
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: Colors.white.withOpacity(0.9),
+                              height: 1.5,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(
+              dualarVeAyetler.length,
+              (index) => Container(
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: _currentPage == index ? 30 : 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: _currentPage == index
+                      ? Colors.amber.shade300
+                      : Colors.white.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              'Kaydırarak diğer duaları görüntüle',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.white.withOpacity(0.6),
+              ),
+            ),
+          ),
+          const SizedBox(height: 30),
+        ],
       ),
     );
   }
@@ -920,7 +1302,13 @@ class _ZikirCekmeState extends State<ZikirCekme> with TickerProviderStateMixin {
                         Container(height: 50, width: 1, color: Colors.white30),
                         Column(
                           children: [
-                            const Text('Kalan'),
+                            const Text(
+                              'Kalan',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.white70,
+                              ),
+                            ),
                             const SizedBox(height: 5),
                             Text(
                               '${hedef - sayac}',
@@ -950,8 +1338,6 @@ class _ZikirCekmeState extends State<ZikirCekme> with TickerProviderStateMixin {
                 ),
               ),
               const SizedBox(height: 40),
-
-              // Sayaç
               ScaleTransition(
                 scale: _pulseAnimation,
                 child: GestureDetector(
@@ -987,9 +1373,7 @@ class _ZikirCekmeState extends State<ZikirCekme> with TickerProviderStateMixin {
                   ),
                 ),
               ),
-
               const SizedBox(height: 30),
-
               Text(
                 'Dokunarak zikri artır',
                 style: TextStyle(
@@ -1044,7 +1428,6 @@ class _OrucTakvimiSayfaState extends State<OrucTakvimiSayfa> {
       body: Column(
         children: [
           const SizedBox(height: 20),
-
           Text(
             '$tutulanGun / 30 gün tutuldu',
             style: TextStyle(
@@ -1053,9 +1436,7 @@ class _OrucTakvimiSayfaState extends State<OrucTakvimiSayfa> {
               fontWeight: FontWeight.bold,
             ),
           ),
-
           const SizedBox(height: 20),
-
           Expanded(
             child: GridView.builder(
               padding: const EdgeInsets.all(20),

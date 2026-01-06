@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:math' as math;
 
 void main() {
@@ -59,7 +60,6 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
       backgroundColor: const Color(0xFF0f0f1e),
       body: CustomScrollView(
         slivers: [
-          // Özel AppBar
           SliverAppBar(
             expandedHeight: 200,
             floating: false,
@@ -128,15 +128,12 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
               ),
             ),
           ),
-
-          // İçerik
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // İlerleme Kartı
                   Container(
                     padding: const EdgeInsets.all(25),
                     decoration: BoxDecoration(
@@ -223,10 +220,7 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 25),
-
-                  // Bugünün Orucu
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -295,10 +289,7 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 30),
-
-                  // Özellikler Başlığı
                   Row(
                     children: [
                       Container(
@@ -327,10 +318,7 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 20),
-
-                  // Özellik Kartları
                   _buildFeatureCard(
                     context,
                     icon: Icons.calendar_month,
@@ -354,28 +342,25 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
                       );
                     },
                   ),
-
                   const SizedBox(height: 15),
-
+                  _buildFeatureCard(
+                    context,
+                    icon: Icons.spa,
+                    title: 'Zikirmatik',
+                    subtitle: 'Dilediğin zikri seç ve çek',
+                    gradient: [Colors.purple.shade600, Colors.purple.shade800],
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ZikirmatikSayfa(),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 15),
                   Row(
                     children: [
-                      Expanded(
-                        child: _buildSmallFeatureCard(
-                          context,
-                          icon: Icons.spa,
-                          title: 'Zikirmatik',
-                          color: Colors.purple.shade700,
-                          onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Yakında eklenecek!'),
-                                backgroundColor: Colors.purple,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 15),
                       Expanded(
                         child: _buildSmallFeatureCard(
                           context,
@@ -392,27 +377,25 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
                           },
                         ),
                       ),
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: _buildSmallFeatureCard(
+                          context,
+                          icon: Icons.access_time_filled,
+                          title: 'Namaz Vakitleri',
+                          color: Colors.orange.shade700,
+                          onTap: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Yakında eklenecek!'),
+                                backgroundColor: Colors.orange,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                     ],
                   ),
-
-                  const SizedBox(height: 15),
-
-                  _buildFeatureCard(
-                    context,
-                    icon: Icons.access_time_filled,
-                    title: 'Namaz Vakitleri',
-                    subtitle: 'İmsak, öğle, akşam, yatsı',
-                    gradient: [Colors.orange.shade600, Colors.orange.shade800],
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Yakında eklenecek!'),
-                          backgroundColor: Colors.orange,
-                        ),
-                      );
-                    },
-                  ),
-
                   const SizedBox(height: 30),
                 ],
               ),
@@ -538,7 +521,490 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
   }
 }
 
-// Oruç Takvimi Sayfası
+// Zikirmatik Sayfası
+class ZikirmatikSayfa extends StatefulWidget {
+  const ZikirmatikSayfa({super.key});
+
+  @override
+  State<ZikirmatikSayfa> createState() => _ZikirmatikSayfaState();
+}
+
+class _ZikirmatikSayfaState extends State<ZikirmatikSayfa> {
+  String? secilenKategori;
+  String? secilenZikir;
+
+  final Map<String, List<Map<String, String>>> zikirler = {
+    '🌸 Günlük ve Genel Zikirler': [
+      {
+        'zikir': 'Subhanallah',
+        'aciklama': 'Allah\'ı her türlü eksiklikten tenzih ederim',
+      },
+      {'zikir': 'Elhamdülillah', 'aciklama': 'Hamd Allah\'a mahsustur'},
+      {'zikir': 'Allahu Ekber', 'aciklama': 'Allah en büyüktür'},
+      {
+        'zikir': 'La ilahe illallah',
+        'aciklama': 'Allah\'tan başka ilah yoktur',
+      },
+      {'zikir': 'Estağfirullah', 'aciklama': 'Allah\'tan af diliyorum'},
+    ],
+    '🤍 Huzur ve Sükûnet İçin': [
+      {
+        'zikir': 'Hasbiyallahu la ilahe illa Hu',
+        'aciklama': 'Allah bana yeter, O\'ndan başka ilah yoktur',
+      },
+      {
+        'zikir': 'La havle ve la kuvvete illa billah',
+        'aciklama': 'Güç ve kuvvet ancak Allah\'tandır',
+      },
+      {
+        'zikir': 'Allahümme salli ala seyyidina Muhammed',
+        'aciklama': 'Allah\'ım efendimiz Muhammed\'e salat eyle',
+      },
+    ],
+    '🌙 Af ve Tevbe İçin': [
+      {
+        'zikir': 'Estağfirullah el-azîm ve etûbü ileyh',
+        'aciklama': 'Azîm olan Allah\'tan mağfiret diler, O\'na tevbe ederim',
+      },
+      {
+        'zikir': 'Rabbiğfir li ve tub aleyye',
+        'aciklama': 'Rabbim! Beni bağışla ve tevbemi kabul et',
+      },
+    ],
+    '🌟 Sıkıntı ve Darlık Anlarında': [
+      {'zikir': 'Ya Fettah', 'aciklama': 'Ey kapıları açan Allah'},
+      {'zikir': 'Ya Rezzak', 'aciklama': 'Ey rızık veren Allah'},
+      {'zikir': 'Ya Sabur', 'aciklama': 'Ey sonsuz sabır sahibi Allah'},
+    ],
+    '🌼 Kısa ama Çok Faziletli': [
+      {
+        'zikir': 'Subhanallahi ve bi hamdihi',
+        'aciklama': 'Allah\'ı tenzih eder, hamd ile överim',
+      },
+      {
+        'zikir': 'Subhanallahil azîm',
+        'aciklama': 'Azîm olan Allah\'ı tenzih ederim',
+      },
+    ],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (secilenZikir != null) {
+      return ZikirCekme(
+        zikir: secilenZikir!,
+        onGeriDon: () {
+          setState(() {
+            secilenZikir = null;
+            secilenKategori = null;
+          });
+        },
+      );
+    }
+
+    if (secilenKategori != null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF0f0f1e),
+        appBar: AppBar(
+          title: Text(secilenKategori!),
+          backgroundColor: const Color(0xFF1a1a2e),
+          foregroundColor: Colors.white,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              setState(() {
+                secilenKategori = null;
+              });
+            },
+          ),
+        ),
+        body: ListView.builder(
+          padding: const EdgeInsets.all(20),
+          itemCount: zikirler[secilenKategori]!.length,
+          itemBuilder: (context, index) {
+            final zikir = zikirler[secilenKategori]![index];
+            return Container(
+              margin: const EdgeInsets.only(bottom: 15),
+              child: InkWell(
+                onTap: () {
+                  setState(() {
+                    secilenZikir = zikir['zikir'];
+                  });
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Colors.purple.shade600, Colors.purple.shade800],
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.purple.withOpacity(0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.spa,
+                          color: Colors.white,
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              zikir['zikir']!,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              zikir['aciklama']!,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.white.withOpacity(0.8),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        color: Colors.white.withOpacity(0.8),
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0f0f1e),
+      appBar: AppBar(
+        title: const Text(
+          'Zikirmatik',
+          style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
+        ),
+        backgroundColor: const Color(0xFF1a1a2e),
+        foregroundColor: Colors.white,
+      ),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(20),
+        itemCount: zikirler.keys.length,
+        itemBuilder: (context, index) {
+          final kategori = zikirler.keys.elementAt(index);
+          final zikirSayisi = zikirler[kategori]!.length;
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 15),
+            child: InkWell(
+              onTap: () {
+                setState(() {
+                  secilenKategori = kategori;
+                });
+              },
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [const Color(0xFF16213e), const Color(0xFF0f3460)],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.1),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.purple.shade400,
+                            Colors.purple.shade600,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: const Icon(
+                        Icons.category,
+                        color: Colors.white,
+                        size: 30,
+                      ),
+                    ),
+                    const SizedBox(width: 15),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            kategori,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            '$zikirSayisi zikir',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.white.withOpacity(0.7),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios,
+                      color: Colors.white.withOpacity(0.5),
+                      size: 18,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// Zikir Çekme Ekranı
+class ZikirCekme extends StatefulWidget {
+  final String zikir;
+  final VoidCallback onGeriDon;
+
+  const ZikirCekme({super.key, required this.zikir, required this.onGeriDon});
+
+  @override
+  State<ZikirCekme> createState() => _ZikirCekmeState();
+}
+
+class _ZikirCekmeState extends State<ZikirCekme> with TickerProviderStateMixin {
+  int sayac = 0;
+  int hedef = 33;
+  late AnimationController _pulseController;
+  late Animation<double> _pulseAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      duration: const Duration(milliseconds: 200),
+      vsync: this,
+    );
+    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.2).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  void _arttir() {
+    HapticFeedback.lightImpact();
+    setState(() {
+      sayac++;
+    });
+    _pulseController.forward().then((_) => _pulseController.reverse());
+  }
+
+  void _sifirla() {
+    setState(() {
+      sayac = 0;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    double ilerleme = sayac / hedef;
+    if (ilerleme > 1.0) ilerleme = 1.0;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0f0f1e),
+      appBar: AppBar(
+        title: Text(widget.zikir),
+        backgroundColor: const Color(0xFF1a1a2e),
+        foregroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: widget.onGeriDon,
+        ),
+        actions: [
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _sifirla),
+        ],
+      ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [const Color(0xFF1a1a2e), const Color(0xFF0f0f1e)],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              const SizedBox(height: 30),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.purple.shade700, Colors.purple.shade900],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        Column(
+                          children: [
+                            const Text(
+                              'Hedef',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.white70,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              '$hedef',
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Container(height: 50, width: 1, color: Colors.white30),
+                        Column(
+                          children: [
+                            const Text('Kalan'),
+                            const SizedBox(height: 5),
+                            Text(
+                              '${hedef - sayac}',
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: LinearProgressIndicator(
+                        value: ilerleme,
+                        minHeight: 10,
+                        backgroundColor: Colors.white.withOpacity(0.2),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Colors.amber.shade300,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 40),
+
+              // Sayaç
+              ScaleTransition(
+                scale: _pulseAnimation,
+                child: GestureDetector(
+                  onTap: _arttir,
+                  child: Container(
+                    height: 180,
+                    width: 180,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Colors.amber.shade300, Colors.orange.shade400],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.amber.withOpacity(0.5),
+                          blurRadius: 20,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Text(
+                        '$sayac',
+                        style: const TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 30),
+
+              Text(
+                'Dokunarak zikri artır',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.white.withOpacity(0.7),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class OrucTakvimiSayfa extends StatefulWidget {
   final List<bool> orucTakip;
   final int bugunGun;
@@ -556,257 +1022,89 @@ class OrucTakvimiSayfa extends StatefulWidget {
 }
 
 class _OrucTakvimiSayfaState extends State<OrucTakvimiSayfa> {
-  late List<bool> localOrucTakip;
+  late List<bool> localListe;
 
   @override
   void initState() {
     super.initState();
-    localOrucTakip = List.from(widget.orucTakip);
+    localListe = List.from(widget.orucTakip);
   }
 
   @override
   Widget build(BuildContext context) {
-    int tutulanGun = localOrucTakip.where((e) => e).length;
-    double ilerlemeyuzde = (tutulanGun / 30) * 100;
+    int tutulanGun = localListe.where((e) => e).length;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0f0f1e),
       appBar: AppBar(
-        title: const Text(
-          'Oruç Takvimi',
-          style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
-        ),
+        title: const Text('Oruç Takvimi'),
         backgroundColor: const Color(0xFF1a1a2e),
         foregroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.info_outline),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  backgroundColor: const Color(0xFF16213e),
-                  title: const Text(
-                    'Nasıl Kullanılır?',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  content: const Text(
-                    'Her günün üzerine tıklayarak o günün orucunu işaretleyebilir veya işaretini kaldırabilirsiniz.\n\nYeşil: Oruç tutuldu\nGri: Oruç tutulmadı\nSarı çerçeve: Bugün',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(
-                        'Anladım',
-                        style: TextStyle(color: Colors.amber.shade300),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
       ),
       body: Column(
         children: [
-          // İstatistik Kartı
-          Container(
-            margin: const EdgeInsets.all(20),
-            padding: const EdgeInsets.all(25),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Colors.teal.shade600, Colors.teal.shade800],
-              ),
-              borderRadius: BorderRadius.circular(25),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.teal.shade900.withOpacity(0.3),
-                  blurRadius: 15,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildStatColumn('Tutulan', tutulanGun, Icons.check_circle),
-                    Container(
-                      height: 60,
-                      width: 1,
-                      color: Colors.white.withOpacity(0.3),
-                    ),
-                    _buildStatColumn('Kalan', 30 - tutulanGun, Icons.schedule),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(
-                    value: tutulanGun / 30,
-                    minHeight: 10,
-                    backgroundColor: Colors.white.withOpacity(0.2),
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  '${ilerlemeyuzde.toStringAsFixed(1)}% Tamamlandı',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const SizedBox(height: 20),
 
-          // Gün Başlıkları
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: const [
-                Icon(Icons.calendar_today, color: Colors.white70, size: 20),
-                SizedBox(width: 10),
-                Text(
-                  '30 Günlük Ramazan Takvimi',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          // Takvim Grid
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: GridView.builder(
-                physics: const BouncingScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 6,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 0.8,
-                ),
-                itemCount: 30,
-                itemBuilder: (context, index) {
-                  bool isBugun = index + 1 == widget.bugunGun;
-                  bool tutuldu = localOrucTakip[index];
-
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        localOrucTakip[index] = !localOrucTakip[index];
-                        widget.onUpdate(localOrucTakip);
-                      });
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: tutuldu
-                            ? LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Colors.green.shade400,
-                                  Colors.green.shade600,
-                                ],
-                              )
-                            : null,
-                        color: tutuldu ? null : const Color(0xFF16213e),
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                          color: isBugun
-                              ? Colors.amber.shade300
-                              : tutuldu
-                              ? Colors.green.shade700
-                              : Colors.white.withOpacity(0.1),
-                          width: isBugun ? 3 : 1,
-                        ),
-                        boxShadow: tutuldu
-                            ? [
-                                BoxShadow(
-                                  color: Colors.green.withOpacity(0.3),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            '${index + 1}',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: tutuldu
-                                  ? Colors.white
-                                  : Colors.white.withOpacity(0.6),
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          if (tutuldu)
-                            Icon(
-                              Icons.check_circle,
-                              color: Colors.white,
-                              size: 20,
-                            )
-                          else if (isBugun)
-                            Icon(
-                              Icons.today,
-                              color: Colors.amber.shade300,
-                              size: 18,
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
+          Text(
+            '$tutulanGun / 30 gün tutuldu',
+            style: TextStyle(
+              fontSize: 18,
+              color: Colors.amber.shade300,
+              fontWeight: FontWeight.bold,
             ),
           ),
 
           const SizedBox(height: 20),
+
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.all(20),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 5,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+              ),
+              itemCount: 30,
+              itemBuilder: (context, index) {
+                bool isSelected = localListe[index];
+
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      localListe[index] = !localListe[index];
+                      widget.onUpdate(localListe);
+                    });
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? Colors.green.shade600
+                          : const Color(0xFF16213e),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: index + 1 == widget.bugunGun
+                            ? Colors.amber
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        '${index + 1}',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: isSelected ? Colors.white : Colors.white70,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         ],
       ),
-    );
-  }
-
-  Widget _buildStatColumn(String label, int value, IconData icon) {
-    return Column(
-      children: [
-        Icon(icon, color: Colors.white, size: 30),
-        const SizedBox(height: 10),
-        Text(
-          '$value',
-          style: const TextStyle(
-            fontSize: 36,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 14, color: Colors.white70),
-        ),
-      ],
     );
   }
 }

@@ -1,8 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
+import 'database/database_helper.dart';
 
-void main() {
+void main() async {
+  // ✅ ÇÖZÜM 1: Flutter binding'leri başlatılmalı
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Veritabanı kontrolü
+  try {
+    final db = await DatabaseHelper.instance.database;
+    print('✅ Uygulama başlatıldı, veritabanı hazır');
+    await DatabaseHelper.instance.debugBilgileri();
+  } catch (e) {
+    print('❌ Veritabanı başlatma hatası: $e');
+  }
+
   runApp(const CrescentlyApp());
 }
 
@@ -36,6 +49,7 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
   List<bool> orucTakip = List.filled(30, false);
   late AnimationController _controller;
   late AnimationController _fadeController;
+  bool _yukleniyor = true;
 
   final List<Map<String, String>> gunlukDualar = [
     {'dua': 'Rabbim, beni sabırlı kullarından eyle.', 'kaynak': 'Dua'},
@@ -64,6 +78,70 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
       duration: const Duration(milliseconds: 800),
       vsync: this,
     )..forward();
+
+    _verileriYukle();
+  }
+
+  Future<void> _verileriYukle() async {
+    try {
+      print('📥 Veriler yükleniyor...');
+      final orucListesi = await DatabaseHelper.instance.orucTakipGetir();
+
+      if (mounted) {
+        setState(() {
+          orucTakip = orucListesi;
+          _yukleniyor = false;
+        });
+        print('✅ Veriler başarıyla yüklendi');
+      }
+    } catch (e) {
+      print('❌ Veri yükleme hatası: $e');
+      if (mounted) {
+        setState(() {
+          _yukleniyor = false;
+        });
+
+        // Kullanıcıya bildiri göster
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Veriler yüklenirken hata: $e'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    }
+  }
+
+  // Oruç durumunu kaydet
+  Future<void> _orucKaydet(int gun, bool tutuldu) async {
+    try {
+      await DatabaseHelper.instance.orucKaydet(gun, tutuldu);
+      print('✅ Oruç kaydedildi: Gün $gun');
+
+      // Başarı bildirimi (isteğe bağlı)
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tutuldu ? 'Gün $gun işaretlendi ✓' : 'İşaret kaldırıldı',
+            ),
+            backgroundColor: tutuldu ? Colors.green : Colors.orange,
+            duration: const Duration(milliseconds: 800),
+          ),
+        );
+      }
+    } catch (e) {
+      print('❌ Oruç kaydetme hatası: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Kaydetme hatası: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -75,6 +153,15 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    if (_yukleniyor) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF0f0f1e),
+        body: Center(
+          child: CircularProgressIndicator(color: Colors.amber.shade300),
+        ),
+      );
+    }
+
     int tutulanGun = orucTakip.where((e) => e).length;
     double ilerlemeyuzde = (tutulanGun / 30) * 100;
     int gunlukDuaIndex = DateTime.now().day % gunlukDualar.length;
@@ -388,6 +475,7 @@ class _AnaSayfaState extends State<AnaSayfa> with TickerProviderStateMixin {
                               setState(() {
                                 orucTakip[bugunGun - 1] = deger;
                               });
+                              _orucKaydet(bugunGun, deger);
                             },
                             activeColor: Colors.amber.shade300,
                             inactiveThumbColor: Colors.white.withOpacity(0.5),
@@ -903,7 +991,7 @@ class _DualarSayfaState extends State<DualarSayfa> {
   }
 }
 
-// Zikirmatik Sayfası
+// Zikirmatik Sayfası - SQLite ile
 class ZikirmatikSayfa extends StatefulWidget {
   const ZikirmatikSayfa({super.key});
 
@@ -1185,7 +1273,7 @@ class _ZikirmatikSayfaState extends State<ZikirmatikSayfa> {
   }
 }
 
-// Zikir Çekme Ekranı
+// Zikir Çekme Ekranı - SQLite ile
 class ZikirCekme extends StatefulWidget {
   final String zikir;
   final VoidCallback onGeriDon;
@@ -1201,6 +1289,7 @@ class _ZikirCekmeState extends State<ZikirCekme> with TickerProviderStateMixin {
   int hedef = 33;
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
+  bool _yukleniyor = true;
 
   @override
   void initState() {
@@ -1212,12 +1301,60 @@ class _ZikirCekmeState extends State<ZikirCekme> with TickerProviderStateMixin {
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.2).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+
+    _zikirYukle();
+  }
+
+  // ✅ ÇÖZÜM 4: Hata yönetimi ekle
+  Future<void> _zikirYukle() async {
+    try {
+      print('📥 Zikir yükleniyor: ${widget.zikir}');
+      final data = await DatabaseHelper.instance.zikirGetir(widget.zikir);
+
+      if (mounted) {
+        setState(() {
+          sayac = data['sayac']!;
+          hedef = data['hedef']!;
+          _yukleniyor = false;
+        });
+        print('✅ Zikir yüklendi: $sayac/$hedef');
+      }
+    } catch (e) {
+      print('❌ Zikir yükleme hatası: $e');
+      if (mounted) {
+        setState(() {
+          _yukleniyor = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Zikir yüklenirken hata: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   @override
   void dispose() {
     _pulseController.dispose();
+
+    // ✅ ÇÖZÜM 5: Son kez kaydet (async olmadan)
+    _sonKayit();
     super.dispose();
+  }
+
+  // Dispose sırasında async işlem yapamayız, o yüzden ayrı method
+  void _sonKayit() {
+    DatabaseHelper.instance
+        .zikirKaydet(widget.zikir, sayac, hedef)
+        .then((_) {
+          print('✅ Zikir kaydedildi (dispose): ${widget.zikir}');
+        })
+        .catchError((e) {
+          print('❌ Son kayıt hatası: $e');
+        });
   }
 
   void _arttir() {
@@ -1226,16 +1363,61 @@ class _ZikirCekmeState extends State<ZikirCekme> with TickerProviderStateMixin {
       sayac++;
     });
     _pulseController.forward().then((_) => _pulseController.reverse());
+
+    // ✅ ÇÖZÜM 6: Her 5 artışta bir kaydet VE hataları yakala
+    if (sayac % 5 == 0) {
+      DatabaseHelper.instance
+          .zikirKaydet(widget.zikir, sayac, hedef)
+          .catchError((e) {
+            print('❌ Zikir kaydetme hatası: $e');
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Kayıt hatası: $e'),
+                  backgroundColor: Colors.red,
+                  duration: const Duration(milliseconds: 1500),
+                ),
+              );
+            }
+          });
+    }
   }
 
   void _sifirla() {
     setState(() {
       sayac = 0;
     });
+
+    // ✅ ÇÖZÜM 7: Hata yönetimi ile kaydet
+    DatabaseHelper.instance
+        .zikirKaydet(widget.zikir, 0, hedef)
+        .then((_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Sayaç sıfırlandı'),
+                backgroundColor: Colors.orange,
+                duration: Duration(milliseconds: 1000),
+              ),
+            );
+          }
+        })
+        .catchError((e) {
+          print('❌ Sıfırlama kaydetme hatası: $e');
+        });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_yukleniyor) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF0f0f1e),
+        body: Center(
+          child: CircularProgressIndicator(color: Colors.amber.shade300),
+        ),
+      );
+    }
+
     double ilerleme = sayac / hedef;
     if (ilerleme > 1.0) ilerleme = 1.0;
 
@@ -1389,6 +1571,7 @@ class _ZikirCekmeState extends State<ZikirCekme> with TickerProviderStateMixin {
   }
 }
 
+// Oruç Takvimi - SQLite ile
 class OrucTakvimiSayfa extends StatefulWidget {
   final List<bool> orucTakip;
   final int bugunGun;
@@ -1412,6 +1595,37 @@ class _OrucTakvimiSayfaState extends State<OrucTakvimiSayfa> {
   void initState() {
     super.initState();
     localListe = List.from(widget.orucTakip);
+    print('📅 Oruç takvimi açıldı');
+  }
+
+  // ✅ ÇÖZÜM 8: Hata yönetimi ekle
+  Future<void> _orucGuncelle(int gun, bool tutuldu) async {
+    try {
+      await DatabaseHelper.instance.orucKaydet(gun + 1, tutuldu);
+      print('✅ Oruç güncellendi: Gün ${gun + 1}');
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tutuldu ? 'Gün ${gun + 1} işaretlendi ✓' : 'İşaret kaldırıldı',
+            ),
+            backgroundColor: tutuldu ? Colors.green : Colors.orange,
+            duration: const Duration(milliseconds: 800),
+          ),
+        );
+      }
+    } catch (e) {
+      print('❌ Oruç güncelleme hatası: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Güncelleme hatası: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -1455,6 +1669,8 @@ class _OrucTakvimiSayfaState extends State<OrucTakvimiSayfa> {
                       localListe[index] = !localListe[index];
                       widget.onUpdate(localListe);
                     });
+                    // ✅ ÇÖZÜM 9: await yerine then kullan (setState içinde)
+                    _orucGuncelle(index, localListe[index]);
                   },
                   child: Container(
                     decoration: BoxDecoration(
